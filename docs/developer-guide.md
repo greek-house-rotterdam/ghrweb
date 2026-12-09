@@ -140,7 +140,8 @@ A Dutch or English file exists without its Greek file, usually after something w
 
 - Loaded at build time (`src/lib/ticket-tailor.ts`). Ticket Tailor webhooks call the Cloudflare deploy hook (secret `CF_DEPLOY_HOOK_URL`), so a change usually shows within minutes (confirmed 2026-11-20, #162). The nightly rebuild is the safety net.
 - Every page of events is read. Ticket Tailor sends at most 100 per request; the loader asks again with `starting_after=<last ID>` while the answer has `links.next` (safety stop at 50 pages). A page that fails after three tries fails the whole load, so the site never shows half a list.
-- Lists: upcoming events soonest first, then past events most recent first, judged at build time (`src/lib/event-list.ts`). The home page shows the 3 soonest.
+- Every event is a Ticket Tailor event; free ones get a €0 ticket (decision D11, 2026-12-09). Ticket Tailor needs a ticket type on every event, and hiding the ticket type marks the event as unavailable, so a free event's title or description says when booking isn't needed. The site has no events of its own (#175, not planned). It doesn't read ticket prices, so a free event's page shows «Αγορά εισιτηρίων» too.
+- Lists: upcoming events soonest first, then past events most recent first, judged at build time (`src/lib/event-list.ts`). The home page shows all upcoming events in a row.
 - Test events must stay unpublished in Ticket Tailor; published ones appear on the site.
 - Event translations (`event-translations`) are keyed by the Ticket Tailor ID (`ev_…`), which is also the file name.
 
