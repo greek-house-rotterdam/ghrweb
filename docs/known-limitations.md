@@ -253,6 +253,10 @@ When Ticket Tailor can't be reached during a **production** build (an outage, or
 - **A short outage fixes itself** with the next build: the nightly rebuild or the next merge.
 - **A broken key doesn't.** The nightly rebuild checks `/build.json` on the live site. If no new build went live within 20 minutes, it opens the issue "The live site is not updating", which mentions the admins, and fails. It closes the issue once a later run goes live. So a frozen site is noticed within a day.
 
+### A free event's page says «Αγορά εισιτηρίων»
+
+Free events are Ticket Tailor events with a €0 ticket (decision D11). The site doesn't read ticket prices, so their page shows the same «Αγορά εισιτηρίων» / "Buy tickets" button as paid events. The event's title or description has to say that entry is free and booking isn't needed. Fixing it means reading the ticket types' prices in `src/lib/ticket-tailor.ts` and choosing a different button text for free events.
+
 ### PR previews may show no events
 
 Preview builds don't stop when Ticket Tailor can't be reached: they warn in the build log and build without events, so editors can keep working. An empty events page on a preview is therefore not a sign of a problem with the post.
