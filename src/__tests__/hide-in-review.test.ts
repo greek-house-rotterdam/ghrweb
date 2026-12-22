@@ -6,7 +6,7 @@ import { parse } from "yaml";
 import { COLUMN_NAME, MENU_ITEM, apply, reviewColumn } from "../../public/admin/hide-in-review.js";
 
 // public/admin/hide-in-review.js hides Decap's «In Review» status. The pages
-// below are simplified copies of what Decap 3.16.3 draws: only the structure,
+// below are simplified copies of what Decap 3.20.0 draws: only the structure,
 // the class names and the texts the script reads are real.
 
 const ROOT = join(__dirname, "../..");

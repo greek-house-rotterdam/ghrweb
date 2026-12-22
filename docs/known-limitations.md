@@ -163,23 +163,15 @@ Each content PR has one status comment (`.github/scripts/pr_status.py`) with Tra
 - **The comment is not essential.** A failure to update it only logs a warning; it never fails a check. In that case it can be missing or out of date.
 - **AI review notes can go stale** for a file that was reviewed in an earlier commit: each note shows the short commit it refers to.
 
-### Local CMS works in file mode only
+### The local CMS server (`decap-server`)
 
-`package.json` pins `simple-git` to 4.x through `overrides`, because 3.x has security advisories with no 3.x fix. `decap-server` (even 3.11.3) still expects simple-git 3, and its **git mode** (`MODE=git npx decap-server`) crashes on start with "`(0, l.default) is not a function`". The default **file mode**, which `npm run dev:cms` uses, works: local edits are written straight to `src/content/`.
+`decap-server` runs only on your own computer (`npm run dev:cms`). Nothing on the live site uses it.
 
-- **What to do:** use `npm run dev:cms` as documented. Drop the pin once `decap-server` supports simple-git 4.
-- **Status:** both modes tested on 2026-10-07.
-
-### `decap-server` is held at 3.11.3, with joi swapped in
-
-`decap-server` runs only on your own computer (`npm run dev:cms`). Nothing on the live site uses it. Two more pins keep `npm audit` free of its warnings:
-
-- **`decap-server` is pinned to exactly 3.11.3.** `npm audit fix` offers 3.11.6, but that is not a fix. From 3.11.4 on, `decap-server` is a thin wrapper around `@decap/cli`, which still uses `@hapi/joi`. It also adds about 60 packages, including zod 3, which has its own high warning that only zod 4 fixes. Result: 4 high warnings instead of 3.
-- **`@hapi/joi` is replaced with `joi` 17.13.9 through `overrides`.** `@hapi/joi` is the old name of `joi`, is no longer maintained, and has two high advisories with no fix. `joi` 17.13.9 is the same library under its new name, with both fixed. `decap-server` uses joi to check every request it receives; those checks behave as before.
-- `body-parser`, which `decap-server` gets through Express, moved to 1.20.9 in `package-lock.json`. No pin is needed: Express already allows that version.
-
-- **What to do:** when you upgrade `decap-server`, run `npm audit` before and after, and check that `/admin` still works with the local backend. Drop the `@hapi/joi` override once `decap-server` no longer uses `@hapi/joi`.
-- **Status:** tested on 2026-11-17. `npm audit` showed 0 warnings. With `npx decap-server` and `astro dev`, `/admin/index.html` logged in through the local backend, opened an entry and saved a change to it. The API returned 200 for valid requests and 422 for invalid ones.
+- **Keep it at 3.11.6 or later.** Up to 3.11.5 it listened on every network address, with no password, so anyone on the same network could change files in the repository and run commands on your computer ([Decap's advisory](https://github.com/decaporg/decap-cms/security/advisories/GHSA-g884-37w2-8475)). Since 3.11.6 it listens on this computer only (`127.0.0.1`). Don't pass `--host 0.0.0.0`.
+- **No pins are needed any more.** We held it at 3.11.3 until 2026-12-21, with `simple-git` and `@hapi/joi` swapped through `overrides`, to keep `npm audit` quiet. 3.12.1 brings `simple-git` 4 and `joi` 17 itself, so both overrides are gone.
+- **Both modes work.** The default file mode, which `npm run dev:cms` uses, writes edits straight to `src/content/`. Git mode (`MODE=git npx decap-server`) no longer crashes and shows the Workflow board. But it saves each draft as a `cms/…` branch and commit in the repository it runs in, so run it in a throwaway copy, not in your working copy.
+- **What to do:** when you upgrade `decap-server`, run `npm audit` before and after, and check that `/admin` still works with the local backend.
+- **Status:** tested on 2026-12-21 with 3.12.1. `npm audit` showed the same 8 warnings before and after, none from `decap-server`. Both modes answered on `127.0.0.1` only. In git mode, in a throwaway copy, `/admin` signed in, saved a draft and showed it on the Workflow board.
 
 ### `npm install` warns that install scripts were skipped
 

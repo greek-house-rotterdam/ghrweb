@@ -25,7 +25,7 @@ function load(cms?: unknown): { api: Api; win: Record<string, unknown> } {
   return { api: win.ghrOpenOwnLanguage as Api, win };
 }
 
-// What Decap 3.16.3 does in processUnpublishedEntry: the shortest `.md` path
+// What Decap 3.20.0 does in processUnpublishedEntry: the shortest `.md` path
 // wins, ties keep GitHub's (alphabetical) order.
 function decapPick(diffs: Diff[]): string {
   const md = diffs.filter((d) => d.path.endsWith(".md"));
