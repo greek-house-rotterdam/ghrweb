@@ -123,9 +123,9 @@ describe("workflow badges — preview link", () => {
   }
 });
 
-// Decap 3.16.3 links a files-collection card like any other:
+// Decap 3.20.0 links a files-collection card like any other:
 // #/collections/<collection>/entries/<file name>?ref=workflow, on the branch
-// cms/<collection>/<file name>. Checked in decap-cms@3.16.3/dist/decap-cms.js.
+// cms/<collection>/<file name>. Checked in decap-cms@3.20.0/dist/decap-cms.js.
 describe("workflow badges — site settings cards", () => {
   it("matches a settings card to its branch", () => {
     expect(parseCardLink("#/collections/settings/entries/board?ref=workflow")).toEqual({

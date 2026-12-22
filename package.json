@@ -26,16 +26,14 @@
   "devDependencies": {
     "@cloudflare/workers-types": "^5.20261006.1",
     "@tailwindcss/typography": "^0.5.19",
-    "decap-server": "3.11.3",
+    "decap-server": "3.12.1",
     "happy-dom": "^21.0.4",
     "vitest": "^4.1.12",
     "wrangler": "^4.153.0"
   },
   "overrides": {
     "ws": "^8.21.0",
-    "simple-git": "^4.0.2",
     "proxy-addr": "^2.0.8",
-    "@hapi/joi": "npm:joi@^17.13.9",
     "@tailwindcss/typography": {
       "postcss-selector-parser": "^7.1.6"
     }
