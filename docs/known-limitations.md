@@ -181,6 +181,13 @@ Each content PR has one status comment (`.github/scripts/pr_status.py`) with Tra
 - **What to do:** when you upgrade `decap-server`, run `npm audit` before and after, and check that `/admin` still works with the local backend. Drop the `@hapi/joi` override once `decap-server` no longer uses `@hapi/joi`.
 - **Status:** tested on 2026-11-17. `npm audit` showed 0 warnings. With `npx decap-server` and `astro dev`, `/admin/index.html` logged in through the local backend, opened an entry and saved a change to it. The API returned 200 for valid requests and 422 for invalid ones.
 
+### `svgo` gets newer helper packages than it asks for
+
+`svgo` shrinks SVG images. Astro installs it, but this site does not switch it on, and nothing on the live site uses it. Its helper packages `css-what` 7 and `domutils` 3 have security warnings that are fixed only in `css-what` 8.1.0 and `domutils` 4.1.0. The newest `svgo` (4.1.0) still asks for the old ones, so `overrides` in `package.json` gives it `css-what` 8 and `css-select` 7, which brings `domutils` 4.
+
+- **What to do:** remove the `svgo` override once `svgo` itself asks for `css-select` 7 and `css-what` 8.
+- **Status:** tested on 2026-12-27 with `svgo` 4.1.0. It gave exactly the same output with the old and the new packages for 6,241 SVG files.
+
 ### `npm install` warns that install scripts were skipped
 
 npm 11.21 (the version tested) skips install scripts unless `package.json` approves them (`allowScripts`). It lists `esbuild`, `fsevents` and `workerd`. None of them needs its script here. `esbuild` and `workerd` find their prebuilt program without it. `fsevents` ships already built. Tests, `astro build`, `esbuild` and `workerd --version` all work without the scripts. The GitHub Actions workflows use Node 22, whose npm still runs install scripts.
