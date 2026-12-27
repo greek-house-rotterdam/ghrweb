@@ -5,7 +5,7 @@ import { join } from "path";
 import { GUIDE_URL, LABEL, TITLE, ensure } from "../../public/admin/guide-link.js";
 
 // public/admin/guide-link.js adds «Οδηγός / Guide» to /admin's top bar. The
-// pages below are simplified copies of what Decap 3.16.3 draws: only the
+// pages below are simplified copies of what Decap 3.20.0 draws: only the
 // structure and the class names the script reads are real.
 
 const ROOT = join(__dirname, "../..");

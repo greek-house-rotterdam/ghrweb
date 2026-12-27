@@ -18,7 +18,7 @@
  * Decap. It always starts Decap, even if the patch fails.
  *
  * This depends on Decap internals (`getBackend("github").init` and the
- * backend's `unpublishedEntry`), checked in Decap 3.16.3. Decap is pinned:
+ * backend's `unpublishedEntry`), checked in Decap 3.20.0. Decap is pinned:
  * re-test this on every upgrade (open a translated draft and check that the
  * Greek text shows).
  */

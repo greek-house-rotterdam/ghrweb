@@ -3,7 +3,7 @@
 //
 // Decap has no setting for extra links in its top bar, so this script finds
 // the bar on the page and adds the link. It depends on how Decap draws its
-// pages (checked in Decap 3.16.3):
+// pages (checked in Decap 3.20.0):
 // - Contents, Workflow and Media: a <header> whose <nav> holds a list of
 //   links. The guide becomes the list's last item, after «Media».
 // - The entry editor has no <header>. Its top bar ends with a section that

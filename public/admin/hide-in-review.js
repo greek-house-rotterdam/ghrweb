@@ -5,7 +5,7 @@
 //
 // Decap has no setting for its workflow statuses, so this script finds them
 // on the page by their English text and hides them. It depends on how Decap
-// draws them (checked in Decap 3.16.3, English interface):
+// draws them (checked in Decap 3.20.0, English interface):
 // - Workflow board: a grid (Emotion label "WorkflowListContainer") with one
 //   item per status, each holding an <h2> with the column's name: «Drafts»,
 //   «In Review», «Ready».
