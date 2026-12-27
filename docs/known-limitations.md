@@ -262,7 +262,7 @@ When Ticket Tailor can't be reached during a **production** build (an outage, or
 
 ### A free event's page says «Αγορά εισιτηρίων»
 
-Free events are Ticket Tailor events with a €0 ticket (decision D11). The site doesn't read ticket prices, so their page shows the same «Αγορά εισιτηρίων» / "Buy tickets" button as paid events. The event's title or description has to say that entry is free and booking isn't needed. Fixing it means reading the ticket types' prices in `src/lib/ticket-tailor.ts` and choosing a different button text for free events.
+Free events are Ticket Tailor events with a €0 ticket (decision D11). The site doesn't read ticket prices, so their page shows the same «Αγορά εισιτηρίων» / "Buy tickets" button as paid events. Visitors can also always book on Ticket Tailor's own page and in the calendar view: we found no Ticket Tailor setting that removes the choice. During the pilot, nothing on the page has to say that booking is optional; a line in the event's title may come later. Fixing the button means reading the ticket types' prices in `src/lib/ticket-tailor.ts` and choosing a different button text for free events.
 
 ### PR previews may show no events
 
