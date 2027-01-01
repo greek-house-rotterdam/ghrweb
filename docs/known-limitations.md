@@ -188,6 +188,12 @@ Each content PR has one status comment (`.github/scripts/pr_status.py`) with Tra
 - **What to do:** remove the `svgo` override once `svgo` itself asks for `css-select` 7 and `css-what` 8.
 - **Status:** tested on 2026-12-27 with `svgo` 4.1.0. It gave exactly the same output with the old and the new packages for 6,241 SVG files.
 
+### The Decap check doesn't see every library inside Decap
+
+Decap comes as one ready-made file. The weekly check looks up known security problems for `decap-cms` and the `decap-*` packages in it. It can't check the other libraries built into that file, because npm doesn't say which versions were used. It does report every newer Decap version, and that is how fixes in those libraries reach us.
+
+- **What to do:** don't leave the issue "Decap CMS needs an update" open for long, even when it lists no security problem.
+
 ### `npm install` warns that install scripts were skipped
 
 npm 11.21 (the version tested) skips install scripts unless `package.json` approves them (`allowScripts`). It lists `esbuild`, `fsevents` and `workerd`. None of them needs its script here. `esbuild` and `workerd` find their prebuilt program without it. `fsevents` ships already built. Tests, `astro build`, `esbuild` and `workerd --version` all work without the scripts. The GitHub Actions workflows use Node 22, whose npm still runs install scripts.

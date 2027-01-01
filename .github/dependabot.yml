@@ -1,0 +1,73 @@
+# Routine updates of the packages this site is built with: one grouped pull
+# request a week for npm, one for Python and one for the GitHub Actions.
+#
+# - `cooldown`: a new version waits 3 days, in case a bad release is withdrawn.
+#   It doesn't apply to security updates, which come when a fix exists.
+# - Big (major) npm and Python versions are left out: they can need changes in
+#   our code. Do those with the skill `update-dependencies`.
+# - Decap CMS isn't in package.json, so Dependabot can't see it. The weekly
+#   workflow decap-check.yml watches it.
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Europe/Amsterdam
+    cooldown:
+      default-days: 3
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+      # Kept at an exact version and upgraded together with Decap CMS.
+      - dependency-name: decap-server
+        update-types: ["version-update:semver-minor", "version-update:semver-patch"]
+    groups:
+      # One group, so `astro` and `@astrojs/markdown-satteri` move together:
+      # a test fails when their versions differ.
+      npm-minor-patch:
+        applies-to: version-updates
+        patterns: ["*"]
+        update-types: [minor, patch]
+      npm-security:
+        applies-to: security-updates
+        patterns: ["*"]
+
+  - package-ecosystem: uv
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Europe/Amsterdam
+    cooldown:
+      default-days: 3
+    ignore:
+      - dependency-name: "*"
+        update-types: ["version-update:semver-major"]
+    groups:
+      python-minor-patch:
+        applies-to: version-updates
+        patterns: ["*"]
+        update-types: [minor, patch]
+      python-security:
+        applies-to: security-updates
+        patterns: ["*"]
+
+  # The workflows name only the major version (actions/checkout@v5), so here
+  # major versions are the only updates there are.
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "06:00"
+      timezone: Europe/Amsterdam
+    cooldown:
+      default-days: 3
+    groups:
+      github-actions:
+        applies-to: version-updates
+        patterns: ["*"]
