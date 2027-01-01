@@ -1,29 +1,43 @@
 name: Tests
 
+# All automatic tests, and the security check on packages. The Content Pipeline
+# (translate.yml) calls this for a pull request that changes more than content,
+# after the translation bot has run, and reports the result as the commit
+# status `tests-gate`.
 on:
-  pull_request:
-    branches: [main]
-    types: [opened, synchronize]
-    paths:
-      - "src/**/*.ts"
-      - "src/**/*.astro"
-      - "src/**/*.js"
-      - "src/**/*.mjs"
-      - "public/admin/**"
-      - "package.json"
-      - "package-lock.json"
-      - "astro.config.mjs"
-      - "tsconfig.json"
-      - ".github/scripts/**/*.py"
-      - "pyproject.toml"
-      - ".github/workflows/test.yml"
+  workflow_call:
+    inputs:
+      ref:
+        description: >-
+          The commit to test: the bot's, if it made one. Empty: the pull
+          request merged into main.
+        type: string
+        default: ""
+
+# Read-only: these jobs install packages and run the pull request's code.
+permissions:
+  contents: read
 
 jobs:
-  test-node:
-    if: github.event.pull_request.head.repo.full_name == github.repository
+  # Fails when the pull request adds or updates a package to a version with a
+  # known security problem. Problems already on main don't count here:
+  # Dependabot reports those. For a false alarm, add its ID to `allow-ghsas`.
+  dependency-review:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
+
+      - uses: actions/dependency-review-action@v5
+        with:
+          fail-on-severity: moderate
+          fail-on-scopes: runtime, development, unknown
+
+  test-node:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ inputs.ref }}
 
       - uses: actions/setup-node@v4
         with:
@@ -37,10 +51,11 @@ jobs:
         run: npm test
 
   test-python:
-    if: github.event.pull_request.head.repo.full_name == github.repository
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
+        with:
+          ref: ${{ inputs.ref }}
 
       - uses: actions/setup-python@v6
         with:
