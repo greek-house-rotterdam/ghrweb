@@ -1,0 +1,41 @@
+name: Decap check
+
+# Once a week: is the Decap CMS version that /admin loads behind, or does it
+# have a known security problem? Dependabot can't see it, because it's loaded
+# from a web address in public/admin/index.html. The script keeps one issue,
+# "Decap CMS needs an update" (see .github/scripts/check_decap.py).
+#
+# If something can't be read, the run fails and GitHub emails the person who
+# last changed the schedule. GitHub pauses scheduled workflows after 60 days
+# without activity in the repository; "Run workflow" starts this one again.
+on:
+  schedule:
+    # Mondays 04:37 UTC. Not on the hour: GitHub delays runs scheduled at :00.
+    - cron: "37 4 * * 1"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: decap-check
+  cancel-in-progress: false
+
+jobs:
+  check:
+    # Never in forks.
+    if: github.repository == 'greek-house-rotterdam/ghrweb'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read # checkout
+      issues: write # the "Decap CMS needs an update" issue
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Check Decap CMS and keep the issue up to date
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          ADMIN_MENTIONS: ${{ vars.ADMIN_MENTIONS || '@PanoEvJ' }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: python3 .github/scripts/check_decap.py --issue

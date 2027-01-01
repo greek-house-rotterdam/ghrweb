@@ -112,6 +112,12 @@ From `nightly-rebuild.yml` (03:17 UTC). A production build didn't go live within
 
 From the `content-tests` job (#95). A test that reads the real content failed on a pull request. It doesn't block publishing. Usually a test expects today's values: make it check the content's shape instead. Close the issue when fixed.
 
+### Issue "Decap CMS needs an update"
+
+From `decap-check.yml` (Mondays, 04:37 UTC). The Decap version in `/admin` is behind, or has a known security problem. Nothing is broken. A security problem is urgent, a newer version isn't. See "Upgrading Decap CMS" below. The check comments only when the result changes, and closes the issue once Decap is up to date.
+
+If the check itself fails, it couldn't read our version, npm or GitHub's list of security problems. Run it again from the Actions tab; if it still fails, read the log.
+
 ### A post is held by a critical AI remark
 
 The status comment mentions you, and the card shows «Held ✗». Nothing is live. Open the pull request and read the remark in section 4.
@@ -185,6 +191,25 @@ Editors pick the event from a dropdown; they never type an ID.
 - `/admin` shows only «Draft» and «Ready». `public/admin/hide-in-review.js` (tests in `src/__tests__/hide-in-review.test.ts`) hides Decap's «In Review» status, which nothing here uses: the middle column of the Workflow board, and «In review» in an entry's Status menu. Decap has no setting for its statuses, so the script finds them by their English text, and `config.yml` must keep Decap's interface in English. A post already labelled `decap-cms/pending_review` keeps its column, so it never vanishes from the board. After any Decap upgrade, check the Workflow board and an entry's Status menu: if «In Review» shows with nothing in it, the script no longer finds it.
 - `/admin` starts Decap by hand (`window.CMS_MANUAL_INIT`), after `public/admin/open-own-language.js` patches the GitHub backend. Without it, reopening a translated draft opens the English file, because Decap opens the alphabetically first `.md` file on the branch (#126). The patch depends on Decap internals: after any Decap upgrade, reopen a translated draft and check that the Greek shows.
 
+## Updating packages
+
+| What | Who watches it | What you do |
+|---|---|---|
+| Small npm and Python updates, all GitHub Actions updates | Dependabot, every Monday, one pull request per group (`.github/dependabot.yml`) | Look at it and merge |
+| Security fixes | Dependabot, as soon as a fix exists | Merge soon |
+| Big (major) npm and Python versions | Nobody: run `npm outdated` now and then | Skill `update-dependencies` |
+| Decap CMS in `/admin` | `decap-check.yml`, every Monday: issue "Decap CMS needs an update" | Skill `update-dependencies` |
+| `decap-server` (local editing only) | The same check mentions it, but opens no issue for it alone | Together with Decap |
+
+- New versions wait 3 days before Dependabot or the Decap check offers them, in case a bad release is withdrawn. Security fixes don't wait.
+- Merging publishes the live site, so check `tests-gate` and the preview first.
+- Dependabot pull requests don't get our GitHub secrets. They don't need them: they change no content, so nothing is translated.
+- The skill is in `.claude/skills/update-dependencies/`. It also covers security alerts without an automatic fix and the `overrides` in `package.json`.
+
+### Upgrading Decap CMS
+
+`/admin` loads Decap from a web address in `public/admin/index.html`, at an exact version and with a hash that proves the file wasn't changed. Dependabot can't see it there. To upgrade, follow part 4 of the skill: change the version and the hash together, look at `decap-server`, then check `/admin` by hand, including a real GitHub sign-in. To run the check yourself: `uv run python3 .github/scripts/check_decap.py`.
+
 ## Domain
 
 The site is at `ghrweb.enosi-ellinon-ollandias.workers.dev` until it moves to a new domain of its own (#205). It won't move to the association's old domain, `vvgn.eu`: on 2026-11-20 the managers decided to leave it, because nobody can reach its registration (TransIP) or Bluehost (its DNS, the old site and the `@vvgn.eu` email). Don't plan work on `vvgn.eu`.
@@ -200,7 +225,7 @@ The backlog is the open [GitHub issues](https://github.com/greek-house-rotterdam
 - Close an issue you decide not to do, or a settled decision, with a comment giving the reason. Don't delete issues.
 - The repository is public: no secrets, account details or personal data in issues.
 
-The alert issues opened by workflows ("The live site is not updating", "The content tests failed") are not backlog; see [When an alert arrives](#when-an-alert-arrives).
+The alert issues opened by workflows ("The live site is not updating", "The content tests failed", "Decap CMS needs an update") are not backlog; see [When an alert arrives](#when-an-alert-arrives).
 
 ## Secrets and settings
 
