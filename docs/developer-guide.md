@@ -12,14 +12,15 @@ What the developer does, and what to do when the site asks for help. The editors
 editor saves in /admin ─► pull request (cms/<collection>/<slug>)
                            ├─ translate.yml: deletions, translations, image shrinking, verify,
                            │                 content tests, tidy (deletes the bot's held runs),
-                           │                 preview (waits for Cloudflare's build, posts the link)
+                           │                 preview (waits for Cloudflare's build, posts the link),
+                           │                 tests-gate (all tests, if more than content changed)
                            ├─ content-review.yml: AI review (advice) and ai-gate (holds a
                            │                      post with a critical remark)
                            └─ Cloudflare: preview build (required check "Workers Builds: ghrweb")
 editor sets Ready ─► auto-publish.yml turns on auto-merge ─► merged ─► Cloudflare deploys main
 ```
 
-- Required checks on `main` (ruleset `main-protected`): `translate`, `verify`, `Workers Builds: ghrweb`, `ai-gate`.
+- Required checks on `main` (ruleset `main-protected`): `translate`, `verify`, `Workers Builds: ghrweb`, `ai-gate`. `tests-gate` reports on every pull request but isn't required yet (see "The tests" below), so look at it before you merge.
 - Only the admin (you) can bypass the ruleset: its bypass list has the organisation admins and the `admins` team. Keep it that way. Editors are in the `editors` team, with write access and no bypass.
 - Content pull requests need no approval. Code pull requests need the developer's approval (decision D6, CODEOWNERS).
 - Every pull request gets one status comment. Failures mention `ADMIN_MENTIONS` (repository variable, default `@PanoEvJ`).
@@ -36,6 +37,17 @@ A post the AI review finds a critical problem in can't go live, even when it's s
 - **On the bot's commit too.** GitHub checks a pull request's newest commit, usually the translation bot's, where no review runs. The review job posts `ai-gate` on the bot's commit if it already exists; otherwise the `verify` job copies `ai-gate` from the editor's commit (after up to 60 seconds of waiting). One of the two always does it.
 - **The card and the comment.** The Workflow card's Checks badge says «Held ✗» when `ai-gate` is the only failed check, and drops «Goes live automatically». The status comment's next step says the post is held.
 - **Changing the rules** takes effect for every open draft at its next save, once merged to `main`.
+
+### The tests (`tests-gate`)
+
+Every pull request gets the commit status `tests-gate`, from three jobs in `translate.yml`:
+
+1. `code-changed` checks whether the pull request changes anything besides `src/content/`, `src/data/` and `public/images/`, the folders without an owner in `CODEOWNERS`. If not, as with an editor's post, `tests-gate` passes without running the tests. Everything else counts as code, including `uv.lock`, the workflows and the docs. If you change those folders in `CODEOWNERS`, change them here too (`tests-gate.test.ts` compares the two).
+2. `tests` runs all Node and Python tests (`test.yml`), and `dependency-review`, which fails when the pull request brings in a package version with a known security problem (moderate or worse). It waits for the translation bot and tests the bot's commit if there is one, so a pull request that changes both code and Greek text is tested with its new translations.
+3. `report-tests` posts the result on the pull request's newest commit. If the tests couldn't run, for example because the translation failed, it reports a failure.
+
+- **If a test failed by chance** (a network error, for example), use "Re-run failed jobs", not "Re-run all jobs". The second one reports on the older commit when the bot has added one.
+- **Not required yet.** First check it on an editor's post, a code change and a Dependabot update. Then add `tests-gate` to the required checks of the ruleset `main-protected`. Until then, a failed test doesn't stop a merge.
 
 ## Content
 

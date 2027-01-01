@@ -175,9 +175,8 @@ jobs:
 
   # The automatic tests that read the real content (src/content, src/data) run
   # here too, after the bot's commit, so a content edit that breaks one shows
-  # up on the pull request that caused it (it happened with #88 and #90). They
-  # can't run in the Tests workflow on content pull requests: there they would
-  # check the editor's commit, before the translations exist.
+  # up on the pull request that caused it (it happened with #88 and #90). The
+  # `tests` job below skips pull requests that change only content.
   #
   # Not a required check: a broken test is the developer's problem, never the
   # editor's, so it doesn't block publishing. `report-content-tests` tells the
@@ -256,6 +255,92 @@ jobs:
           else
             gh issue create -R "$REPO" --title "$TITLE" --body "$body"
           fi
+
+  # tests-gate, in three jobs: does the pull request change more than content,
+  # if so run every test and the package security check (test.yml), and report
+  # the result as the commit status `tests-gate`. It always reports, so it can be a required check: an editor's
+  # post passes without running the tests.
+  code-changed:
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    outputs:
+      code: ${{ steps.diff.outputs.code }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          fetch-depth: 0
+
+      # Everything is code except the folders without an owner in CODEOWNERS,
+      # the only ones /admin writes to (tests-gate.test.ts keeps the two lists
+      # equal). So a new kind of file gets tested without being listed here.
+      - name: Look for changes outside the content folders
+        id: diff
+        run: |
+          rc=0
+          git diff --quiet origin/main...HEAD -- . \
+            ':(exclude)src/content/' ':(exclude)src/data/' ':(exclude)public/images/' || rc=$?
+          case "$rc" in
+            0) echo "code=false" >> "$GITHUB_OUTPUT"; echo "Only content changed." ;;
+            1) echo "code=true" >> "$GITHUB_OUTPUT"; echo "More than content changed." ;;
+            *) echo "::error title=tests-gate::git diff failed ($rc)"; exit "$rc" ;;
+          esac
+
+  # After `translate`, on the bot's commit if there is one: before it, the
+  # Dutch and English files don't match a changed Greek text yet.
+  tests:
+    needs: [translate, code-changed]
+    if: needs.code-changed.outputs.code == 'true'
+    permissions:
+      contents: read
+    uses: ./.github/workflows/test.yml
+    with:
+      ref: ${{ needs.translate.outputs.new_sha }}
+
+  # Checks out no code: only the `gh` call below uses its `statuses: write`
+  # token. Posted on the pull request's newest commit, where GitHub looks.
+  # !cancelled(): a run superseded by a newer save doesn't report, the next one
+  # does. Never for forks: their token can't post a status.
+  report-tests:
+    needs: [translate, code-changed, tests]
+    if: ${{ !cancelled() && github.event.pull_request.head.repo.full_name == github.repository }}
+    runs-on: ubuntu-latest
+    permissions:
+      statuses: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      SHA: ${{ needs.translate.outputs.new_sha || github.event.pull_request.head.sha }}
+      DETECTED: ${{ needs.code-changed.result }}
+      CODE: ${{ needs.code-changed.outputs.code }}
+      TESTS: ${{ needs.tests.result }}
+    steps:
+      - name: Report tests-gate
+        run: |
+          # Passes only for a known good result; anything else fails.
+          STATE=failure
+          if [ "$DETECTED" = "success" ] && [ "$CODE" = "false" ]; then
+            STATE=success
+            DESCRIPTION="Only content changed, no tests needed"
+          elif [ "$TESTS" = "success" ]; then
+            STATE=success
+            DESCRIPTION="All tests passed"
+          elif [ "$TESTS" = "failure" ]; then
+            DESCRIPTION="A test or the package security check failed"
+          else
+            DESCRIPTION="The tests did not run"
+          fi
+          echo "tests-gate: $STATE ($DESCRIPTION) on $SHA"
+
+          for attempt in 1 2 3; do
+            if gh api "repos/$REPO/statuses/$SHA" -f state="$STATE" -f context=tests-gate \
+                 -f description="$DESCRIPTION" -f target_url="$RUN_URL" --silent; then
+              exit 0
+            fi
+            sleep $((attempt * 5))
+          done
+          echo "::error title=tests-gate::Could not post the status"
+          exit 1
 
   verify:
     needs: translate
